@@ -1,0 +1,73 @@
+/* fonts: self-hosted from @fontsource (SIL Open Font License 1.1) */
+@font-face { font-family: "Caveat"; font-weight: 500; font-style: normal; font-display: swap; src: url(fonts/caveat-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Caveat"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/caveat-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/fraunces-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-weight: 800; font-style: normal; font-display: swap; src: url(fonts/fraunces-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+/* ── lab-notebook theme ──────────────────────────────────────────────────── */
+:root { --pink:#EC6C97; --deep:#7A2048; --ink:#2B4C9B; --paper:#FFFDF9; --note:#FFF3A8; --notepink:#FFE1EC; }
+body { font-family: Inter, system-ui, sans-serif; font-size: 16px; color:#2d2329;
+       background: var(--paper) radial-gradient(#e9dce2 1px, transparent 1px) 0 0/22px 22px; }
+h1, h2, h3, .navbar-brand { font-family: Fraunces, Georgia, serif; }
+h1.title { font-weight: 800; font-size: 2.6em; color: var(--deep); margin-top: 18px; }
+h3.subtitle { font-family: Caveat, cursive; font-size: 1.9em; color: var(--ink); transform: rotate(-1deg); margin-bottom: 26px; }
+h2 { color: var(--deep); font-weight: 600; margin-top: 46px; padding-bottom: 14px; border: none;
+     background: url(img/squiggle.svg) no-repeat left bottom / 160px 12px; }
+h3 { color: #C2185B; }
+a { color: #C2185B; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+code, pre { font-family: "JetBrains Mono", monospace; }
+pre { border: none; border-left: 4px solid var(--pink); background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(122,32,72,.08); }
+.main-container { max-width: 1050px; }
+.navbar-default { background: var(--deep); border: none; box-shadow: 0 2px 10px rgba(122,32,72,.25); }
+.navbar-default .navbar-brand, .navbar-default .navbar-nav > li > a { color: #fff !important; }
+.navbar-default .navbar-brand::before { content: "✎ "; color: var(--pink); }
+.list-group-item.active, .list-group-item.active:hover { background: var(--pink); border-color: var(--pink); }
+.tocify { border: none; background: transparent; font-size: .92em; }
+img.doodle { position: absolute; pointer-events: none; opacity: .9; }
+#progress { position: fixed; top: 0; left: 0; height: 4px; width: 0; background: linear-gradient(90deg, var(--pink), var(--deep)); z-index: 9999; }
+
+/* pen notes */
+.pen { font-family: Caveat, cursive; font-size: 1.45em; color: var(--ink); line-height: 1.1; }
+.pen-note { font-family: Caveat, cursive; font-size: 1.5em; color: var(--ink); margin: 6px 0 16px 18px; display: flex; gap: 10px; align-items: center; transform: rotate(-1.2deg); }
+.pen-note img { width: 70px; transform: scaleY(-1) rotate(10deg); }
+.hl { background: linear-gradient(transparent 55%, #FFE27A 55%); padding: 0 2px; }
+
+/* sticky notes */
+.funfact, .takeaway { position: relative; padding: 18px 20px 16px 74px; margin: 28px 6px; border-radius: 3px;
+  box-shadow: 0 8px 14px -8px rgba(80,40,60,.35); transition: transform .25s ease; }
+.funfact { background: var(--note); transform: rotate(-.8deg); }
+.takeaway { background: var(--notepink); transform: rotate(.6deg); padding-left: 74px; }
+.funfact:hover, .takeaway:hover { transform: rotate(0) scale(1.01); }
+.funfact::before, .takeaway::before { content: ""; position: absolute; top: -11px; left: 45%; width: 90px; height: 22px;
+  background: rgba(236,108,151,.35); transform: rotate(-3deg); }
+.takeaway::before { background: rgba(43,76,155,.18); }
+.funfact img, .takeaway img { position: absolute; left: 16px; top: 16px; width: 44px; }
+.funfact .nl, .takeaway .nl { font-family: Caveat, cursive; font-size: 1.6em; color: var(--deep); display: block; margin-bottom: 2px; }
+
+/* guess-first quiz cards */
+.quiz { cursor: pointer; border: 2px dashed var(--pink); border-radius: 12px; padding: 14px 18px; margin: 22px 0; background: #fff; user-select: none; }
+.quiz .q { font-weight: 600; } .quiz .q::before { content: "🧠 Guess first · "; color: var(--pink); }
+.quiz .a { display: none; margin-top: 10px; font-family: Caveat, cursive; font-size: 1.45em; color: var(--ink); }
+.quiz.open .a { display: block; } .quiz:not(.open)::after { content: "click to reveal ↓"; font-family: Caveat, cursive; color: #a88; font-size: 1.2em; }
+
+/* stickers */
+.sticker { display: inline-block; font-family: Caveat, cursive; font-weight: 700; font-size: 1.15em; padding: 4px 12px; border-radius: 999px;
+  background: #fff; border: 2px solid var(--deep); color: var(--deep); transform: rotate(-4deg); margin: 0 4px; box-shadow: 2px 2px 0 var(--pink); }
+.sticker.ink { border-color: var(--ink); color: var(--ink); box-shadow: 2px 2px 0 #9fb3e6; transform: rotate(3deg); }
+
+/* home page */
+.hero { position: relative; padding: 10px 0 20px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 22px; margin: 26px 0; }
+.card { position: relative; background: #fff; border-radius: 14px; padding: 18px 18px 14px 18px; text-decoration: none !important; color: inherit !important;
+  box-shadow: 0 2px 0 var(--pink), 0 6px 18px rgba(122,32,72,.10); transition: transform .2s ease, box-shadow .2s ease; display: block; }
+.card:nth-child(odd) { transform: rotate(-.7deg); } .card:nth-child(even) { transform: rotate(.7deg); }
+.card:hover { transform: translateY(-5px) rotate(0); box-shadow: 0 4px 0 var(--pink), 0 14px 26px rgba(122,32,72,.18); }
+.card img { width: 46px; float: right; margin-left: 8px; }
+.card .num { font-family: Caveat, cursive; font-size: 1.9em; color: var(--pink); line-height: 1; }
+.card h4 { font-family: Fraunces, serif; font-weight: 600; color: var(--deep); margin: 4px 0 6px; }
+.card p { margin: 0; color: #5d4a53; font-size: .95em; }
+.card .data { font-family: "JetBrains Mono", monospace; font-size: .78em; color: #998; margin-top: 8px; display: block; }
+.nb-footer { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 60px 0 30px; color: #8d7681; font-size: .9em; }
+.pen-note code { font-size: .6em; background: #fff; }

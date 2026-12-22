@@ -1,0 +1,18 @@
+name: parathyroid-rnaseq
+channels: [conda-forge, bioconda]
+dependencies:
+  - r-base=4.3
+  - r-rmarkdown
+  - r-knitr
+  - r-ggplot2
+  - r-dplyr
+  - r-tidyr
+  - r-plotly
+  - r-pheatmap
+  - r-gridextra
+  - r-msigdbr=7.5.1
+  - bioconductor-deseq2
+  - bioconductor-apeglm
+  - bioconductor-fgsea
+  - bioconductor-parathyroidse
+  - bioconductor-org.hs.eg.db

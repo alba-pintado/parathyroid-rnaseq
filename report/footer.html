@@ -1,0 +1,12 @@
+<div id="progress"></div>
+<footer class="nb-footer">
+  <img src="img/pencil.svg" alt="" width="28">
+  <span>Made with R, Bioconductor and a pink pen by <b>Alba Pintado Rodrigo</b> · MSc Bioinformatics (ISCIII)</span>
+</footer>
+<script>
+document.addEventListener('scroll', () => {
+  const h = document.documentElement; const p = h.scrollTop / (h.scrollHeight - h.clientHeight);
+  document.getElementById('progress').style.width = (100 * p) + '%';
+});
+document.querySelectorAll('.quiz').forEach(q => q.addEventListener('click', () => q.classList.toggle('open')));
+</script>

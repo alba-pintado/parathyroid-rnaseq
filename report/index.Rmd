@@ -1,0 +1,211 @@
+---
+title: "parathyroid-rnaseq"
+subtitle: "Do oestrogen-receptor drugs change gene expression in parathyroid tumours, and how fast?"
+---
+
+```{r setup, include=FALSE}
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.align = "center", fig.width = 7, fig.height = 4.2, dpi = 120)
+suppressPackageStartupMessages({
+  library(DESeq2); library(parathyroidSE); library(ggplot2); library(dplyr)
+  library(fgsea); library(msigdbr); library(org.Hs.eg.db); library(pheatmap)
+})
+PINK <- "#EC6C97"; DEEP <- "#7A2048"; INK <- "#2B4C9B"; GOLD <- "#E0A526"
+TRT_COL <- c(Control = "#9A8C93", DPN = PINK, OHT = INK)
+theme_set(theme_minimal(base_size = 12) + theme(plot.title = element_text(face = "bold", colour = DEEP), panel.grid.minor = element_blank()))
+set.seed(2026)
+fmt <- function(p) ifelse(is.na(p), "NA", ifelse(p < 0.001, formatC(p, format = "e", digits = 1), sprintf("%.3f", p)))
+```
+
+<img class="doodle" src="img/flask.svg" style="right:10px; top:-120px; width:60px; transform:rotate(12deg)">
+
+<span class="sticker">real public data</span> <span class="sticker ink">DESeq2 + fgsea</span> <span class="sticker">MSc · 4.1 Transcriptomics</span>
+
+This report reproduces and extends the final assignment of the **Transcriptomics** course (MSc in Bioinformatics, ISCIII).
+It analyses **RNA-seq of primary cultures of parathyroid tumours** (Haglund *et al.*, 2012) treated with
+**DPN** (diarylpropionitrile, an oestrogen-receptor agonist) or **OHT** (4-hydroxytamoxifen, a competitive oestrogen-receptor antagonist) for 24 or 48 hours.
+
+<div class="funfact"><img src="img/bulb.svg"><span class="nl">Fun fact</span>The parathyroid glands were the <b>last major organ to be discovered in humans</b>: Ivar Sandström described them in 1880, while still a medical student in Uppsala.</div>
+
+## 1 · Data and design
+
+The gene-level counts ship with the Bioconductor package [`parathyroidSE`](https://bioconductor.org/packages/parathyroidSE/). Some samples were sequenced in more than one run, so the **technical replicates are summed** first. Biological replicates are never collapsed.
+
+```{r data}
+data(parathyroidGenesSE)
+dds_all <- DESeqDataSet(parathyroidGenesSE, design = ~ 1)
+dds_all <- collapseReplicates(dds_all, groupby = dds_all$sample, run = dds_all$run)
+dds_all$treatment <- relevel(factor(dds_all$treatment), ref = "Control")
+dds_all$patient   <- factor(dds_all$patient)
+dds_all$time      <- factor(dds_all$time)
+with(colData(dds_all), table(treatment, time))
+```
+
+`r ncol(dds_all)` samples from `r nlevels(dds_all$patient)` patients and `r nrow(dds_all)` genes. Every patient contributes samples to most conditions, so **patient can be modelled as a block**: `design = ~ patient + treatment`.
+
+## 2 · Quality control: who looks like whom?
+
+```{r pca, fig.height=4.4}
+vsd_all <- vst(dds_all, blind = TRUE)
+pc <- plotPCA(vsd_all, intgroup = c("treatment", "patient", "time"), returnData = TRUE)
+pv <- round(100 * attr(pc, "percentVar"))
+g <- ggplot(pc, aes(PC1, PC2, colour = patient, shape = treatment,
+                    text = paste0(name, "<br>patient ", patient, " · ", treatment, " · ", time))) +
+  geom_point(size = 3.2, alpha = .9) + scale_colour_manual(values = c(DEEP, PINK, INK, GOLD)) +
+  labs(x = paste0("PC1 (", pv[1], "%)"), y = paste0("PC2 (", pv[2], "%)"), title = "PCA of VST counts · hover me!")
+plotly::ggplotly(g, tooltip = "text")
+```
+
+<p class="pen-note"><img src="img/arrow.svg"><span>samples cluster by <b>patient</b>, not by drug: patient must go in the design!</span></p>
+
+```{r distances, fig.height=5.2, fig.width=7.5}
+d <- as.matrix(dist(t(assay(vsd_all))))
+ann <- as.data.frame(colData(vsd_all)[, c("patient", "treatment", "time")])
+pheatmap(d, annotation_col = ann, annotation_row = ann[, "patient", drop = FALSE], show_colnames = FALSE,
+         color = colorRampPalette(c(DEEP, PINK, "#FFF4F8"))(60),
+         annotation_colors = list(treatment = TRT_COL, patient = setNames(c(DEEP, PINK, INK, GOLD), levels(ann$patient)),
+                                  time = c("24h" = "#F4D6E0", "48h" = "#B04A73")),
+         main = "Euclidean distances between samples (VST)")
+```
+
+## 3 · Differential expression at 24 h and 48 h
+
+Each time point is fitted separately with `~ patient + treatment`, after keeping genes with ≥ 10 counts in ≥ 3 samples.
+
+```{r fit}
+fit_time <- function(tp) {
+  d <- dds_all[, dds_all$time == tp]
+  d$patient <- droplevels(d$patient); d$treatment <- droplevels(d$treatment)
+  design(d) <- ~ patient + treatment
+  d <- d[rowSums(counts(d) >= 10) >= 3, ]
+  DESeq(d, quiet = TRUE)
+}
+dds24 <- fit_time("24h"); dds48 <- fit_time("48h")
+sym <- function(ids) { s <- mapIds(org.Hs.eg.db, ids, "SYMBOL", "ENSEMBL", multiVals = "first"); ifelse(is.na(s), ids, s) }
+get_res <- function(d, trt) {
+  r <- results(d, contrast = c("treatment", trt, "Control"), alpha = 0.05)
+  s <- lfcShrink(d, coef = paste0("treatment_", trt, "_vs_Control"), type = "apeglm", quiet = TRUE)
+  data.frame(gene = rownames(r), symbol = sym(rownames(r)), baseMean = r$baseMean, log2FC = r$log2FoldChange,
+             log2FC_shrunk = s$log2FoldChange, stat = r$stat, pvalue = r$pvalue, padj = r$padj)
+}
+res <- list(`DPN 24h` = get_res(dds24, "DPN"), `OHT 24h` = get_res(dds24, "OHT"),
+            `DPN 48h` = get_res(dds48, "DPN"), `OHT 48h` = get_res(dds48, "OHT"))
+deg_tab <- do.call(rbind, lapply(names(res), function(n) {
+  r <- res[[n]]
+  data.frame(contrast = paste(n, "vs Control"),
+             `padj < 0.05` = sum(r$padj < 0.05, na.rm = TRUE),
+             `padj < 0.05 & abs(LFC) > 1` = sum(r$padj < 0.05 & abs(r$log2FC) > 1, na.rm = TRUE),
+             `padj < 0.1` = sum(r$padj < 0.1, na.rm = TRUE), check.names = FALSE)
+}))
+deg_tab
+dir.create("tables", showWarnings = FALSE)
+for (n in names(res)) write.table(res[[n]][order(res[[n]]$padj), ], file.path("tables", paste0("DE_", gsub(" ", "_", n), ".tsv")),
+                                  sep = "\t", quote = FALSE, row.names = FALSE)
+```
+
+<div class="quiz"><div class="q">Before scrolling: how many genes do you think DPN changes after 24 h (padj &lt; 0.05)?</div><div class="a">`r deg_tab[1, 2]` genes, against `r deg_tab[3, 2]` after 48 h. Early effects are subtle!</div></div>
+
+Full result tables (all genes, sorted by padj): [DPN 24h](tables/DE_DPN_24h.tsv) · [OHT 24h](tables/DE_OHT_24h.tsv) · [DPN 48h](tables/DE_DPN_48h.tsv) · [OHT 48h](tables/DE_OHT_48h.tsv).
+
+```{r volcano, fig.height=4.6, fig.width=9}
+v <- bind_rows(lapply(names(res), function(n) mutate(res[[n]], contrast = n))) |>
+  filter(!is.na(padj)) |>
+  mutate(contrast = factor(contrast, names(res)), sig = padj < 0.05)
+lab <- v |> filter(sig) |> group_by(contrast) |> slice_min(padj, n = 5, with_ties = FALSE)
+ggplot(v, aes(log2FC_shrunk, -log10(padj))) +
+  geom_point(aes(colour = sig), size = .8, alpha = .6, show.legend = FALSE) +
+  geom_text(data = lab, aes(label = symbol), size = 3, vjust = -0.7, colour = DEEP, check_overlap = TRUE) +
+  geom_hline(yintercept = -log10(0.05), linetype = 2, colour = "grey60") +
+  scale_colour_manual(values = c(`FALSE` = "#D9CCD2", `TRUE` = PINK)) +
+  facet_wrap(~ contrast, nrow = 1) + labs(x = "log2 fold change (apeglm-shrunken)", y = "-log10 padj",
+                                          title = "Volcano plots: each drug vs control")
+```
+
+<p class="pen-note"><img src="img/arrow.svg"><span>apeglm shrinks noisy fold changes of low-count genes. It changes the x-axis, never the p-values!</span></p>
+
+```{r heatmap, fig.height=6, fig.width=7}
+top <- head(res$`DPN 48h`$gene[order(res$`DPN 48h`$padj)], 30)
+vsd48 <- vst(dds48, blind = FALSE)
+m <- assay(vsd48)[top, ]; m <- m - rowMeans(m); rownames(m) <- sym(rownames(m))
+pheatmap(m, annotation_col = as.data.frame(colData(vsd48)[, c("treatment", "patient")]), show_colnames = FALSE,
+         color = colorRampPalette(c(INK, "white", PINK))(60), border_color = NA,
+         annotation_colors = list(treatment = TRT_COL[levels(vsd48$treatment)], patient = setNames(c(DEEP, PINK, INK, GOLD)[seq_len(nlevels(vsd48$patient))], levels(vsd48$patient))),
+         main = "Top 30 genes, DPN vs Control at 48 h (centred VST)")
+```
+
+## 4 · Does DPN already act at 24 h? GSEA with a 48 h signature
+
+This is the question of the course assignment. Few genes reach significance at 24 h, but a **coordinated shift** of the genes that respond at 48 h could still be there. GSEA can detect it without any cut-off.
+
+1. **Signatures from 48 h:** `DPN_perturbed` = the 200 genes with the most positive Wald statistic (DPN vs Control at 48 h), `DPN_unperturbed` = the 200 most negative.
+2. **Ranking at 24 h:** all genes ordered by their Wald statistic for DPN vs Control at 24 h.
+3. **fgsea** with 100,000 permutations.
+
+```{r gsea}
+r48 <- res$`DPN 48h` |> filter(!is.na(stat)) |> arrange(desc(stat))
+sigs <- list(DPN_perturbed = head(r48$gene, 200), DPN_unperturbed = tail(r48$gene, 200))
+r24 <- res$`DPN 24h` |> filter(!is.na(stat))
+ranks <- sort(setNames(r24$stat, r24$gene), decreasing = TRUE)
+gs <- fgsea(sigs, ranks, minSize = 15, maxSize = 500, nPermSimple = 1e5)
+gs_tab <- gs |> as.data.frame() |> transmute(pathway, size, ES = round(ES, 3), NES = round(NES, 2), pval = fmt(pval), padj = fmt(padj))
+gs_tab
+nes <- setNames(gs$NES, gs$pathway); pad <- setNames(gs$padj, gs$pathway)
+```
+
+```{r enrichment, fig.height=3.4, fig.width=9}
+p1 <- plotEnrichment(sigs$DPN_perturbed, ranks) + labs(title = sprintf("DPN_perturbed · NES = %.2f, padj = %s", nes["DPN_perturbed"], fmt(pad["DPN_perturbed"])), x = "Rank at 24 h", y = "Enrichment score")
+p2 <- plotEnrichment(sigs$DPN_unperturbed, ranks) + labs(title = sprintf("DPN_unperturbed · NES = %.2f, padj = %s", nes["DPN_unperturbed"], fmt(pad["DPN_unperturbed"])), x = "Rank at 24 h", y = NULL)
+gridExtra::grid.arrange(p1, p2, nrow = 1)
+```
+
+### Hallmark pathways at 24 h and 48 h
+```{r hallmark, fig.height=4.4, fig.width=8.5}
+h <- msigdbr(species = "Homo sapiens", category = "H")
+hall <- split(h$ensembl_gene, h$gs_name)
+run_h <- function(r, lab) {
+  r <- r |> filter(!is.na(stat)); st <- sort(setNames(r$stat, r$gene), decreasing = TRUE)
+  st <- st[!duplicated(names(st))]
+  fgsea(hall, st, minSize = 15, maxSize = 500, nPermSimple = 1e4) |> as.data.frame() |> mutate(contrast = lab)
+}
+hh <- bind_rows(run_h(res$`DPN 24h`, "DPN 24h"), run_h(res$`DPN 48h`, "DPN 48h"))
+top_paths <- hh |> filter(contrast == "DPN 48h") |> slice_min(padj, n = 12, with_ties = FALSE) |> pull(pathway)
+hh |> filter(pathway %in% top_paths) |>
+  mutate(pathway = gsub("HALLMARK_", "", pathway), sig = ifelse(padj < 0.05, "padj < 0.05", "n.s.")) |>
+  ggplot(aes(NES, reorder(pathway, NES), fill = contrast, alpha = sig)) +
+  geom_col(position = position_dodge(width = .8), width = .75) +
+  scale_fill_manual(values = c(`DPN 24h` = "#F4A6C0", `DPN 48h` = DEEP)) + scale_alpha_manual(values = c(`padj < 0.05` = 1, n.s. = .35)) +
+  labs(x = "Normalised enrichment score", y = NULL, fill = NULL, alpha = NULL, title = "MSigDB Hallmark: top pathways at 48 h")
+```
+
+```{r conclusions, include=FALSE}
+up_sig <- pad["DPN_perturbed"] < 0.05; dn_sig <- pad["DPN_unperturbed"] < 0.05
+same_dir <- nes["DPN_perturbed"] > 0 && nes["DPN_unperturbed"] < 0
+verdict <- if (up_sig && dn_sig && same_dir) {
+  "both 48 h signatures are already shifted in the expected direction at 24 h: the genes that DPN switches on at 48 h are already enriched among the up-regulated genes at 24 h, and the switched-off genes among the down-regulated ones. **DPN acts early**, even though few genes pass the significance threshold one by one."
+} else if ((up_sig || dn_sig) && same_dir) {
+  "at least one 48 h signature is already significantly shifted in the expected direction at 24 h, so **DPN seems to start acting early**, although the effect is weaker than at 48 h."
+} else {
+  "the 48 h signatures are **not significantly enriched** at 24 h, so with these data there is no evidence of a coordinated early effect of DPN."
+}
+```
+
+<div class="takeaway"><img src="img/check.svg"><span class="nl">So what?</span>
+Patient identity dominates the expression profiles, so patient has to be modelled as a block.
+At **24 h**, single-gene testing finds very few differentially expressed genes (`r deg_tab[1, 2]` for DPN and `r deg_tab[2, 2]` for OHT at padj < 0.05), while DPN changes `r deg_tab[3, 2]` genes at **48 h**.
+GSEA with the 48 h signatures shows that `r verdict`
+</div>
+
+## Methods and versions
+```{r session}
+pkgs <- c("DESeq2", "apeglm", "fgsea", "msigdbr", "parathyroidSE", "org.Hs.eg.db")
+data.frame(package = pkgs, version = sapply(pkgs, function(p) as.character(packageVersion(p))), row.names = NULL)
+```
+R `r getRversion()`. Counts were produced by the original authors (TopHat + HTSeq on GRCh37 / Ensembl). Differential expression: DESeq2 (Wald test, Benjamini-Hochberg FDR, apeglm shrinkage). Enrichment: fgsea on the Wald statistic, with MSigDB Hallmark gene sets from msigdbr.
+
+**References:**
+- Haglund F *et al.* (2012). Evidence of a functional estrogen receptor in parathyroid adenomas. *J Clin Endocrinol Metab* 97:4631.
+- Love MI, Huber W, Anders S (2014). Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2. *Genome Biol* 15:550.
+- Zhu A, Ibrahim JG, Love MI (2019). Heavy-tailed prior distributions for sequence count data (apeglm). *Bioinformatics* 35:2084.
+- Korotkevich G *et al.* (2021). Fast gene set enrichment analysis. *bioRxiv* 060012.
+- Subramanian A *et al.* (2005). Gene set enrichment analysis. *PNAS* 102:15545.
+- Liberzon A *et al.* (2015). The Molecular Signatures Database Hallmark gene set collection. *Cell Syst* 1:417.

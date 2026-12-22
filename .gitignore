@@ -1,0 +1,7 @@
+site/
+*_files/
+*.html
+!report/header.html
+!report/footer.html
+report/tables/
+.Rhistory
