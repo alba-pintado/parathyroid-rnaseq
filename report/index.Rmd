@@ -17,6 +17,8 @@ set.seed(2026)
 fmt <- function(p) ifelse(is.na(p), "NA", ifelse(p < 0.001, formatC(p, format = "e", digits = 1), sprintf("%.3f", p)))
 ```
 
+<img class="hero-banner" src="img/banner.png" alt="Workflow overview">
+
 <img class="doodle" src="img/flask.svg" style="right:10px; top:-120px; width:60px; transform:rotate(12deg)">
 
 <span class="sticker">real public data</span> <span class="sticker ink">DESeq2 + fgsea</span> <span class="sticker">MSc · 4.1 Transcriptomics</span>
