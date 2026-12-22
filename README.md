@@ -1,5 +1,7 @@
 # parathyroid-rnaseq
 
+<p align="center"><img src="docs/banner.png" alt="Project banner" width="100%"></p>
+
 [![Render & deploy](https://github.com/alba-pintado/parathyroid-rnaseq/actions/workflows/site.yml/badge.svg)](https://github.com/alba-pintado/parathyroid-rnaseq/actions/workflows/site.yml)
 ![R](https://img.shields.io/badge/R-4.3-EC6C97)
 ![Bioconductor](https://img.shields.io/badge/Bioconductor-DESeq2%20·%20fgsea-7A2048)
