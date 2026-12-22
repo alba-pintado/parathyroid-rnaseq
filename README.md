@@ -9,7 +9,7 @@
 
 > **MSc Bioinformatics · 4.1 Transcriptomics** — Differential expression and gene set enrichment analysis of **real RNA-seq data** from parathyroid tumour cultures treated with oestrogen-receptor drugs (DPN, OHT), reproducing and extending the course's final assignment.
 
-### 🌐 **[Read the report → alba-pintado.github.io/parathyroid-rnaseq](https://alba-pintado.github.io/parathyroid-rnaseq/)**
+### **[Read the report → alba-pintado.github.io/parathyroid-rnaseq](https://alba-pintado.github.io/parathyroid-rnaseq/)**
 
 ## The question
 Primary cultures of parathyroid tumours from 4 patients were treated with **DPN** (diarylpropionitrile, an oestrogen-receptor agonist) or **OHT** (4-hydroxytamoxifen, a competitive antagonist) for **24 h or 48 h** (Haglund *et al.*, 2012).
