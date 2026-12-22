@@ -1,0 +1,21 @@
+name: "parathyroid-rnaseq"
+output_dir: "../site"
+navbar:
+  title: "parathyroid-rnaseq"
+  left:
+    - {text: "Report", href: index.html}
+  right:
+    - icon: fa-github
+      href: https://github.com/alba-pintado/parathyroid-rnaseq
+output:
+  html_document:
+    theme: flatly
+    highlight: tango
+    toc: true
+    toc_float: true
+    code_folding: hide
+    css: style.css
+    includes:
+      in_header: header.html
+      after_body: footer.html
+    df_print: kable
