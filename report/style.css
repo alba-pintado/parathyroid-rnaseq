@@ -72,13 +72,12 @@ img.doodle { position: absolute; pointer-events: none; opacity: .9; }
 .nb-footer { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 60px 0 30px; color: #8d7681; font-size: .9em; }
 .pen-note code { font-size: .6em; background: #fff; }
 
-/* ---- Nunito (body) + Quicksand (headings): rounded but professional. Caveat stays for pen notes. ---- */
+/* ---- v2: titles Fraunces · text Nunito · pen notes Caveat ---- */
 @font-face { font-family: "Nunito"; font-weight: 400; font-display: swap; src: url(fonts/nunito-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Nunito"; font-weight: 400; font-style: italic; font-display: swap; src: url(fonts/nunito-latin-400-italic.woff2) format("woff2"); }
 @font-face { font-family: "Nunito"; font-weight: 600; font-display: swap; src: url(fonts/nunito-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "Nunito"; font-weight: 700; font-display: swap; src: url(fonts/nunito-latin-700-normal.woff2) format("woff2"); }
 @font-face { font-family: "Nunito"; font-weight: 800; font-display: swap; src: url(fonts/nunito-latin-800-normal.woff2) format("woff2"); }
-@font-face { font-family: "Quicksand"; font-weight: 700; font-display: swap; src: url(fonts/quicksand-latin-700-normal.woff2) format("woff2"); }
 body, p, li, td, th, .navbar { font-family: Nunito, system-ui, sans-serif; }
-h1, h2, h3:not(.subtitle), h4, .navbar-brand { font-family: Quicksand, Nunito, sans-serif; font-weight: 700; letter-spacing: -.2px; }
+h1, h2, h3:not(.subtitle), h4, .navbar-brand { font-family: Fraunces, Georgia, serif; }
 .hero-banner { display: block; width: 100%; max-width: 1100px; margin: 4px auto 22px; border-radius: 18px; }
