@@ -10,7 +10,7 @@ suppressPackageStartupMessages({
   library(DESeq2); library(parathyroidSE); library(ggplot2); library(dplyr)
   library(fgsea); library(msigdbr); library(org.Hs.eg.db); library(pheatmap)
 })
-PINK <- "#EC6C97"; DEEP <- "#7A2048"; INK <- "#2B4C9B"; GOLD <- "#E0A526"
+PINK <- "#EC6C97"; DEEP <- "#7A2048"; INK <- "#A86B8C"; GOLD <- "#F4A3BE"
 TRT_COL <- c(Control = "#9A8C93", DPN = PINK, OHT = INK)
 theme_set(theme_minimal(base_size = 12) + theme(plot.title = element_text(face = "bold", colour = DEEP), panel.grid.minor = element_blank()))
 set.seed(2026)
